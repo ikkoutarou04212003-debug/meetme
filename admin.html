@@ -1,0 +1,528 @@
+<title>yorozuOS サイト設定</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ground: #FAFBFC; --ink: #1A2338; --ink-soft: #4A5570; --ink-faint: #9AA4B8;
+    --ai: #24418E; --ai-2: #3A7CA8; --ai-deep: #14264F; --amber: #C8862E;
+    --hairline: rgba(26,35,56,.10); --edge: #E2E7F0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic Medium", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif;
+    font-size: 14px; line-height: 1.8;
+  }
+  .latin { font-family: "Avenir Next", "Optima", "Segoe UI", "Helvetica Neue", sans-serif; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 22px; background: rgba(250,251,252,.92);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline);
+  }
+  .wordmark { font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+  .wordmark b { color: var(--ai); }
+  .hd-label { font-size: 11px; letter-spacing: .24em; color: var(--ink-faint); }
+  .toolbar { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  button, .file-btn {
+    font: inherit; font-size: 12.5px; letter-spacing: .08em; cursor: pointer;
+    padding: 9px 18px; border: 1px solid var(--ai); color: var(--ai); background: #fff;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    transition: background .25s, color .25s;
+  }
+  button:hover, .file-btn:hover { background: rgba(36,65,142,.08); }
+  button.primary { background: var(--ai); color: #fff; }
+  button.primary:hover { background: var(--ai-deep); }
+  main { max-width: 860px; margin: 0 auto; padding: 26px 22px 90px; }
+  .note {
+    border: 1px solid var(--edge); background: #fff; padding: 16px 20px; font-size: 12.5px;
+    color: var(--ink-soft); margin-bottom: 20px;
+  }
+  .note b { color: var(--amber); }
+
+  /* ═══ ページタブ ═══ */
+  .tabs {
+    position: sticky; top: 57px; z-index: 9;
+    display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 0 14px; margin-bottom: 20px;
+    background: linear-gradient(to bottom, var(--ground) 82%, transparent);
+  }
+  .tab {
+    flex-shrink: 0; font: inherit; font-size: 12px; letter-spacing: .08em; cursor: pointer;
+    padding: 8px 16px; border: 1px solid var(--edge); background: #fff; color: var(--ink-soft);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    transition: background .25s, color .25s, border-color .25s;
+  }
+  .tab:hover { border-color: var(--ai-2); color: var(--ai); }
+  .tab.on { background: var(--ai); border-color: var(--ai); color: #fff; }
+
+  fieldset {
+    border: 1px solid var(--edge); background: #fff; margin: 0 0 26px; padding: 24px 26px 28px;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  }
+  fieldset[hidden] { display: none; }
+  legend {
+    font-size: 11px; letter-spacing: .3em; color: var(--ai-2); text-transform: uppercase;
+    padding: 0 10px; font-weight: 600;
+  }
+  label { display: block; margin: 14px 0 4px; font-size: 12px; letter-spacing: .08em; color: var(--ink-soft); }
+  label small { color: var(--ink-faint); letter-spacing: 0; }
+  input[type="text"], textarea {
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink);
+    border: 1px solid var(--edge); background: #FDFDFE; padding: 10px 12px;
+    transition: border-color .25s;
+  }
+  input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--ai-2); }
+  textarea { resize: vertical; min-height: 74px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .svc-block { border-top: 1px dashed var(--edge); margin-top: 18px; padding-top: 6px; }
+  .svc-block:first-of-type { border-top: none; margin-top: 0; }
+  .svc-head { font-size: 12px; letter-spacing: .2em; color: var(--amber); margin-top: 14px; }
+  .spec-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; margin-top: 8px; }
+  .news-item { border: 1px dashed var(--edge); padding: 16px 18px 20px; margin-top: 16px; position: relative; }
+  .news-item .head { display: flex; align-items: baseline; gap: 12px; }
+  .news-item .head .ttl { font-size: 12px; letter-spacing: .2em; color: var(--amber); }
+  .news-item .head button { margin-left: auto; font-size: 11px; padding: 5px 12px; border-color: #C0623F; color: #C0623F; }
+  .news-thumb { display: block; max-width: 240px; width: 100%; aspect-ratio: 16/9; object-fit: cover; border: 1px solid var(--edge); margin: 10px 0 6px; }
+  .img-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .img-row .file-btn, .img-row button { font-size: 11.5px; padding: 7px 14px; }
+  .img-note { font-size: 11px; color: var(--ink-faint); }
+  #status {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--ai-deep); color: #fff; font-size: 12.5px; letter-spacing: .1em;
+    padding: 10px 26px; opacity: 0; transition: opacity .4s; pointer-events: none;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+  #status.show { opacity: 1; }
+</style>
+
+<header>
+  <span class="wordmark latin">yorozu<b>OS</b></span>
+  <span class="hd-label latin">SITE SETTINGS — サイト設定</span>
+  <span class="toolbar">
+    <label class="file-btn" for="importFile">読み込み</label>
+    <input type="file" id="importFile" accept=".json" style="display:none;">
+    <button id="btnPreview">プレビュー</button>
+    <button id="btnExport" class="primary">content.json を書き出す</button>
+  </span>
+</header>
+
+<main>
+  <div class="note">
+    ここで編集するのは<b>文章とリンクだけ</b>です。デザイン（CSS）には影響しません。<br>
+    使い方：タブでページを選ぶ → 編集 → 「プレビュー」で確認 → 「content.json を書き出す」→ サーバーの index.html と同じ場所にアップロード。<br>
+    ⚠️ この admin.html を公開サーバーに置く場合は、Basic認証などで保護するか、アップロードせず手元で使うことを推奨します。
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="編集ページ切り替え">
+    <button type="button" class="tab" data-tab-btn="hero">トップ</button>
+    <button type="button" class="tab" data-tab-btn="concept">理念</button>
+    <button type="button" class="tab" data-tab-btn="services">事業内容</button>
+    <button type="button" class="tab" data-tab-btn="works">制作事例</button>
+    <button type="button" class="tab" data-tab-btn="news">News</button>
+    <button type="button" class="tab" data-tab-btn="strength">技術基盤・宣言</button>
+    <button type="button" class="tab" data-tab-btn="company">会社概要</button>
+    <button type="button" class="tab" data-tab-btn="contact">問い合わせ・SNS</button>
+    <button type="button" class="tab" data-tab-btn="footer">フッター</button>
+    <button type="button" class="tab" data-tab-btn="all">すべて表示</button>
+  </nav>
+
+  <form id="form">
+    <fieldset data-tab="hero">
+      <legend>Hero — トップ画面</legend>
+      <div class="grid2">
+        <div>
+          <label>見出し 1行目</label>
+          <input type="text" data-key="hero.title_line1">
+        </div>
+        <div class="grid2" style="gap:0 10px;">
+          <div>
+            <label>2行目 強調文字 <small>（藍色になる文字）</small></label>
+            <input type="text" data-key="hero.title_accent">
+          </div>
+          <div>
+            <label>2行目 続き</label>
+            <input type="text" data-key="hero.title_line2">
+          </div>
+        </div>
+      </div>
+      <label>英語アイキャッチ</label>
+      <input type="text" data-key="hero.eyebrow">
+      <label>紹介文 <small>（改行OK）</small></label>
+      <textarea data-key="hero.sub"></textarea>
+      <label>社名表記（英語）</label>
+      <input type="text" data-key="hero.corp">
+    </fieldset>
+
+    <fieldset data-tab="concept">
+      <legend>Philosophy — 理念</legend>
+      <label>見出し</label>
+      <input type="text" data-key="concept.title">
+      <label>本文 1段落目</label>
+      <textarea data-key="concept.p1"></textarea>
+      <label>本文 2段落目</label>
+      <textarea data-key="concept.p2"></textarea>
+      <label>補足（小さい文字）</label>
+      <input type="text" data-key="concept.note">
+    </fieldset>
+
+    <fieldset data-tab="services">
+      <legend>Services — 事業内容</legend>
+      <div class="svc-block">
+        <p class="svc-head">サービス 1</p>
+        <div class="grid2">
+          <div><label>飾り文字 <small>（壱など）</small></label><input type="text" data-key="services.0.kanji"></div>
+          <div><label>英語サブタイトル</label><input type="text" data-key="services.0.sub"></div>
+        </div>
+        <label>サービス名</label>
+        <input type="text" data-key="services.0.title">
+        <label>説明文</label>
+        <textarea data-key="services.0.desc"></textarea>
+      </div>
+      <div class="svc-block">
+        <p class="svc-head">サービス 2</p>
+        <div class="grid2">
+          <div><label>飾り文字</label><input type="text" data-key="services.1.kanji"></div>
+          <div><label>英語サブタイトル</label><input type="text" data-key="services.1.sub"></div>
+        </div>
+        <label>サービス名</label>
+        <input type="text" data-key="services.1.title">
+        <label>説明文</label>
+        <textarea data-key="services.1.desc"></textarea>
+      </div>
+      <div class="svc-block">
+        <p class="svc-head">サービス 3</p>
+        <div class="grid2">
+          <div><label>飾り文字</label><input type="text" data-key="services.2.kanji"></div>
+          <div><label>英語サブタイトル</label><input type="text" data-key="services.2.sub"></div>
+        </div>
+        <label>サービス名</label>
+        <input type="text" data-key="services.2.title">
+        <label>説明文</label>
+        <textarea data-key="services.2.desc"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset data-tab="works">
+      <legend>Works — 制作事例</legend>
+      <label style="margin-top:0; color:var(--ink-faint);">タイトルを空にすると、その事例はサイトに表示されません。</label>
+      <label>セクション見出し</label>
+      <input type="text" data-key="works.title">
+      <label>リード文</label>
+      <input type="text" data-key="works.lead">
+      <div class="svc-block">
+        <p class="svc-head">事例 1</p>
+        <div class="grid2">
+          <div><label>タイトル</label><input type="text" data-key="works.items.0.title"></div>
+          <div><label>タグ <small>（分類ラベル）</small></label><input type="text" data-key="works.items.0.tag"></div>
+        </div>
+        <label>説明文</label>
+        <textarea data-key="works.items.0.desc"></textarea>
+      </div>
+      <div class="svc-block">
+        <p class="svc-head">事例 2</p>
+        <div class="grid2">
+          <div><label>タイトル</label><input type="text" data-key="works.items.1.title"></div>
+          <div><label>タグ</label><input type="text" data-key="works.items.1.tag"></div>
+        </div>
+        <label>説明文</label>
+        <textarea data-key="works.items.1.desc"></textarea>
+      </div>
+      <div class="svc-block">
+        <p class="svc-head">事例 3</p>
+        <div class="grid2">
+          <div><label>タイトル</label><input type="text" data-key="works.items.2.title"></div>
+          <div><label>タグ</label><input type="text" data-key="works.items.2.tag"></div>
+        </div>
+        <label>説明文</label>
+        <textarea data-key="works.items.2.desc"></textarea>
+      </div>
+      <div class="svc-block">
+        <p class="svc-head">事例 4</p>
+        <div class="grid2">
+          <div><label>タイトル</label><input type="text" data-key="works.items.3.title"></div>
+          <div><label>タグ</label><input type="text" data-key="works.items.3.tag"></div>
+        </div>
+        <label>説明文</label>
+        <textarea data-key="works.items.3.desc"></textarea>
+      </div>
+      <div class="svc-block">
+        <p class="svc-head">事例 5</p>
+        <div class="grid2">
+          <div><label>タイトル</label><input type="text" data-key="works.items.4.title"></div>
+          <div><label>タグ</label><input type="text" data-key="works.items.4.tag"></div>
+        </div>
+        <label>説明文</label>
+        <textarea data-key="works.items.4.desc"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset data-tab="news">
+      <legend>News — 社内ニュース</legend>
+      <label style="margin-top:0; color:var(--ink-faint);">画像を選ぶと自動で縮小・圧縮され、content.json に埋め込まれます（別途アップロード不要）。</label>
+      <label>セクション見出し</label>
+      <input type="text" data-key="news.title">
+      <div id="newsEditor"></div>
+      <button type="button" id="btnAddNews" style="margin-top:16px;">＋ ニュースを追加</button>
+    </fieldset>
+
+    <fieldset data-tab="strength">
+      <legend>Infrastructure — 技術基盤</legend>
+      <label>見出し <small>（改行OK）</small></label>
+      <textarea data-key="strength.title" style="min-height:56px;"></textarea>
+      <label>本文</label>
+      <textarea data-key="strength.desc"></textarea>
+      <label style="margin-top:18px;">スペック表（項目名 / 内容）</label>
+      <div class="spec-row"><input type="text" data-key="strength.specs.0.k"><input type="text" data-key="strength.specs.0.v"></div>
+      <div class="spec-row"><input type="text" data-key="strength.specs.1.k"><input type="text" data-key="strength.specs.1.v"></div>
+      <div class="spec-row"><input type="text" data-key="strength.specs.2.k"><input type="text" data-key="strength.specs.2.v"></div>
+      <div class="spec-row"><input type="text" data-key="strength.specs.3.k"><input type="text" data-key="strength.specs.3.v"></div>
+    </fieldset>
+
+    <fieldset data-tab="strength">
+      <legend>Statement — 中央の宣言</legend>
+      <label>宣言文 <small>（改行OK）</small></label>
+      <textarea data-key="statement.title" style="min-height:56px;"></textarea>
+      <label>英語表記</label>
+      <input type="text" data-key="statement.en">
+    </fieldset>
+
+    <fieldset data-tab="company">
+      <legend>Company — 会社概要</legend>
+      <div class="grid2">
+        <div><label>社名</label><input type="text" data-key="company.name"></div>
+        <div><label>設立</label><input type="text" data-key="company.established"></div>
+        <div><label>代表者</label><input type="text" data-key="company.ceo"></div>
+        <div><label>所在地</label><input type="text" data-key="company.address"></div>
+      </div>
+      <label>事業内容</label>
+      <input type="text" data-key="company.business">
+    </fieldset>
+
+    <fieldset data-tab="contact">
+      <legend>Contact — お問い合わせ</legend>
+      <label>案内文 <small>（改行OK）</small></label>
+      <textarea data-key="contact.desc"></textarea>
+      <div class="grid2">
+        <div><label>ボタンの文字</label><input type="text" data-key="contact.button_label"></div>
+        <div><label>ボタンの飛ばし先 <small>（contact.html / mailto: / https:// など）</small></label><input type="text" data-key="contact.button_link"></div>
+      </div>
+      <label>問い合わせ受信用メールアドレス <small>（contact.htmlのフォーム送信先）</small></label>
+      <input type="text" data-key="contact.email">
+    </fieldset>
+
+    <fieldset data-tab="contact">
+      <legend>SNS — 各種リンク</legend>
+      <label style="margin-top:0; color:var(--ink-faint);">URLを空にすると、そのアイコンはサイトに表示されません。</label>
+      <label>Instagram のURL</label>
+      <input type="text" data-key="sns.instagram" placeholder="https://www.instagram.com/アカウント名">
+      <label>X（旧Twitter）のURL</label>
+      <input type="text" data-key="sns.x" placeholder="https://x.com/アカウント名">
+      <label>note のURL</label>
+      <input type="text" data-key="sns.note" placeholder="https://note.com/アカウント名">
+    </fieldset>
+
+    <fieldset data-tab="footer">
+      <legend>Footer — フッター</legend>
+      <div class="grid2">
+        <div><label>タグライン</label><input type="text" data-key="footer.tagline"></div>
+        <div><label>コピーライト</label><input type="text" data-key="footer.copyright"></div>
+      </div>
+    </fieldset>
+  </form>
+</main>
+
+<div id="status"></div>
+
+<script>
+(function () {
+  function get(obj, path) { return path.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, obj); }
+  function set(obj, path, val) {
+    var ks = path.split("."), o = obj;
+    for (var i = 0; i < ks.length - 1; i++) {
+      var k = ks[i], nk = ks[i + 1];
+      if (o[k] == null) o[k] = /^\d+$/.test(nk) ? [] : {};
+      o = o[k];
+    }
+    o[ks[ks.length - 1]] = val;
+  }
+  function fields() { return [].slice.call(document.querySelectorAll("[data-key]")); }
+  function toast(msg) {
+    var st = document.getElementById("status");
+    st.textContent = msg; st.classList.add("show");
+    setTimeout(function () { st.classList.remove("show"); }, 2600);
+  }
+
+  /* ═══ ページタブ ═══ */
+  var tabBtns = [].slice.call(document.querySelectorAll("[data-tab-btn]"));
+  var sections = [].slice.call(document.querySelectorAll("fieldset[data-tab]"));
+  function showTab(name) {
+    tabBtns.forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab-btn") === name); });
+    sections.forEach(function (fs) {
+      fs.hidden = name !== "all" && fs.getAttribute("data-tab") !== name;
+    });
+    try { localStorage.setItem("yorozu_admin_tab", name); } catch (e) {}
+  }
+  tabBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      showTab(b.getAttribute("data-tab-btn"));
+      scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  var savedTab = "hero";
+  try { savedTab = localStorage.getItem("yorozu_admin_tab") || "hero"; } catch (e) {}
+  showTab(savedTab);
+
+  /* ═══ News編集（画像対応・動的リスト）═══ */
+  var NEWS = [];
+  function newsField(labelText, value, oninput, tag) {
+    var wrap = document.createElement("div");
+    var lb = document.createElement("label"); lb.textContent = labelText;
+    var inp = document.createElement(tag || "input");
+    if (!tag) inp.type = "text";
+    inp.value = value || "";
+    inp.addEventListener("input", function () { oninput(inp.value); });
+    wrap.appendChild(lb); wrap.appendChild(inp);
+    return wrap;
+  }
+  function renderNews() {
+    var box = document.getElementById("newsEditor");
+    box.innerHTML = "";
+    NEWS.forEach(function (n, i) {
+      var d = document.createElement("div"); d.className = "news-item";
+
+      var head = document.createElement("div"); head.className = "head";
+      var ttl = document.createElement("span"); ttl.className = "ttl";
+      ttl.textContent = "NEWS " + (i + 1);
+      var del = document.createElement("button"); del.type = "button"; del.textContent = "このニュースを削除";
+      del.addEventListener("click", function () {
+        if (confirm("「" + (n.title || "無題") + "」を削除しますか？")) { NEWS.splice(i, 1); renderNews(); }
+      });
+      head.appendChild(ttl); head.appendChild(del);
+      d.appendChild(head);
+
+      var g = document.createElement("div"); g.className = "grid2";
+      g.appendChild(newsField("日付（例：2026.07.20）", n.date, function (v) { n.date = v; }));
+      g.appendChild(newsField("タイトル", n.title, function (v) { n.title = v; }));
+      d.appendChild(g);
+      d.appendChild(newsField("本文（改行OK）", n.body, function (v) { n.body = v; }, "textarea"));
+
+      if (n.image) {
+        var img = document.createElement("img");
+        img.className = "news-thumb"; img.src = n.image; img.alt = "";
+        d.appendChild(img);
+      }
+      var row = document.createElement("div"); row.className = "img-row";
+      var pick = document.createElement("label"); pick.className = "file-btn";
+      pick.textContent = n.image ? "画像を変更" : "画像を選ぶ";
+      var file = document.createElement("input");
+      file.type = "file"; file.accept = "image/*"; file.style.display = "none";
+      file.addEventListener("change", function (e) {
+        var f = e.target.files[0];
+        if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function () {
+          var im = new Image();
+          im.onload = function () {
+            var maxW = 1200;
+            var sc = Math.min(1, maxW / im.width);
+            var cnv = document.createElement("canvas");
+            cnv.width = Math.round(im.width * sc);
+            cnv.height = Math.round(im.height * sc);
+            cnv.getContext("2d").drawImage(im, 0, 0, cnv.width, cnv.height);
+            n.image = cnv.toDataURL("image/jpeg", 0.82);
+            renderNews();
+            toast("画像を取り込みました（" + Math.round(n.image.length / 1024) + "KB）");
+          };
+          im.src = fr.result;
+        };
+        fr.readAsDataURL(f);
+      });
+      pick.appendChild(file);
+      row.appendChild(pick);
+      if (n.image) {
+        var rm = document.createElement("button"); rm.type = "button"; rm.textContent = "画像を外す";
+        rm.addEventListener("click", function () { n.image = ""; renderNews(); });
+        row.appendChild(rm);
+      }
+      var note = document.createElement("span"); note.className = "img-note";
+      note.textContent = "横1200pxに自動縮小・JPEG圧縮されます";
+      row.appendChild(note);
+      d.appendChild(row);
+
+      box.appendChild(d);
+    });
+  }
+  document.getElementById("btnAddNews").addEventListener("click", function () {
+    NEWS.unshift({ date: "", title: "", body: "", image: "" });
+    renderNews();
+  });
+
+  function populate(c) {
+    fields().forEach(function (el) {
+      var v = get(c, el.getAttribute("data-key"));
+      el.value = v == null ? "" : v;
+    });
+    NEWS = JSON.parse(JSON.stringify((c.news && c.news.items) || []));
+    renderNews();
+  }
+  function collect() {
+    var c = {};
+    fields().forEach(function (el) { set(c, el.getAttribute("data-key"), el.value); });
+    set(c, "news.items", NEWS);
+    return c;
+  }
+
+  /* 初期値の読み込み：content.json → index.html内の埋め込みJSON の順で試す */
+  function loadDefaults() {
+    fetch("content.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { populate(j); toast("content.json を読み込みました"); })
+      .catch(function () {
+        fetch("index.html", { cache: "no-store" })
+          .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+          .then(function (html) {
+            var m = html.match(/<script id="site-content"[^>]*>([\s\S]*?)<\/script>/);
+            if (!m) throw 0;
+            populate(JSON.parse(m[1]));
+            toast("index.html から初期値を読み込みました");
+          })
+          .catch(function () { toast("初期値を読み込めませんでした。「読み込み」からJSONを選んでください"); });
+      });
+  }
+  loadDefaults();
+
+  /* JSONファイルの読み込み */
+  document.getElementById("importFile").addEventListener("change", function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try { populate(JSON.parse(fr.result)); toast("読み込みました：" + f.name); }
+      catch (err) { toast("JSONの形式が正しくありません"); }
+    };
+    fr.readAsText(f);
+    e.target.value = "";
+  });
+
+  /* プレビュー：localStorage経由で index.html?preview=1 を開く */
+  document.getElementById("btnPreview").addEventListener("click", function () {
+    try {
+      localStorage.setItem("yorozu_preview", JSON.stringify(collect()));
+      var w = window.open("index.html?preview=1", "yorozu_preview_win");
+      if (!w) toast("ポップアップがブロックされました");
+    } catch (e) { toast("プレビューを開けませんでした"); }
+  });
+
+  /* content.json を書き出す */
+  document.getElementById("btnExport").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(collect(), null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "content.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("content.json を保存しました。サーバーにアップロードしてください");
+  });
+})();
+</script>

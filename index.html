@@ -1,0 +1,800 @@
+<title>株式会社yorozuOS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ═══ 白×藍 — 余白と機構 ═══ */
+  :root {
+    --ground:    #FAFBFC;
+    --ink:       #1A2338;
+    --ink-soft:  #4A5570;
+    --ink-faint: #9AA4B8;
+    --ai:        #24418E;
+    --ai-2:      #3A7CA8;
+    --ai-deep:   #14264F;
+    --amber:     #C8862E;
+    --hairline:  rgba(26,35,56,.10);
+    --panel-edge:#E2E7F0;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic Medium", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif;
+    font-size: 16px; line-height: 2.0;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .mincho, h1, h2, h3 { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "MS PMincho", serif; font-weight: 600; }
+  .latin { font-family: "Avenir Next", "Optima", "Segoe UI", "Helvetica Neue", sans-serif; }
+  a { color: var(--ai); text-decoration: none; }
+  a:focus-visible { outline: 2px solid var(--ai-2); outline-offset: 3px; }
+
+  /* ═══ イントロ（夜が明けて白い世界へ）═══ */
+  #intro {
+    position: fixed; inset: 0; z-index: 50;
+    background: #070E20;
+    display: grid; place-items: center;
+    transition: opacity 1.4s ease, visibility 1.4s;
+  }
+  #intro.done { opacity: 0; visibility: hidden; }
+  .intro-mark { font-size: 15px; letter-spacing: .42em; color: #DEE6F2; margin-left: .42em; }
+  .intro-mark b { color: #7FA6E8; font-weight: 700; }
+  .intro-line { width: 0; height: 1px; background: linear-gradient(90deg, transparent, #7FA6E8, transparent); margin: 18px auto 14px; }
+  .intro-sub { font-size: 9px; letter-spacing: .5em; color: #5E6B88; margin-left: .5em; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro-mark { opacity: 0; animation: fadein .9s ease .15s forwards; }
+    .intro-line { animation: linegrow 1.1s cubic-bezier(.6,0,.2,1) .35s forwards; }
+    .intro-sub { animation: fadein .8s ease 1.1s forwards; }
+    @keyframes linegrow { to { width: 240px; } }
+    @keyframes fadein { to { opacity: 1; } }
+  }
+  html.rm #intro { display: none; }
+
+  /* ═══ 背景（canvas：細線の機構）═══ */
+  #world { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* ═══ 進捗ゲージ ═══ */
+  #gauge { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30; background: rgba(26,35,56,.06); }
+  #gauge i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ai-2), var(--ai) 70%, var(--amber)); }
+  #gaugeNum { font-size: 10px; letter-spacing: .22em; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) { #gaugeNum { display: none; } }
+
+  /* ═══ header ═══ */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: baseline; gap: 30px;
+    padding: 20px 30px;
+    background: color-mix(in srgb, var(--ground) 82%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .wordmark { font-size: 16px; letter-spacing: .06em; font-weight: 600; color: var(--ink); }
+  .wordmark b { color: var(--ai); font-weight: 700; }
+  .hd-nav { margin-left: auto; display: flex; gap: 22px; font-size: 12px; }
+  .hd-nav a { color: var(--ink-soft); letter-spacing: .12em; position: relative; }
+  .hd-nav a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px;
+    background: var(--ai); transform: scaleX(0); transition: transform .35s cubic-bezier(.4,0,.2,1);
+  }
+  .hd-nav a:hover::after { transform: scaleX(1); }
+  @media (max-width: 760px) { .hd-nav { display: none; } }
+
+  /* ═══ hero ═══ */
+  main { position: relative; z-index: 1; }
+  .hero {
+    min-height: 100vh; min-height: 100svh;
+    display: grid; place-items: center;
+    position: relative; overflow: hidden;
+    padding: 90px 24px 70px;
+  }
+  .man3d {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -52%);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: min(56vh, 56vw); line-height: 1;
+    color: #F0F3F8;
+    -webkit-text-stroke: 1px rgba(36,65,142,.16);
+    user-select: none; pointer-events: none;
+  }
+  .hero-block { position: relative; display: flex; gap: clamp(24px, 4.5vw, 54px); align-items: flex-end; }
+  .hero-title {
+    writing-mode: vertical-rl; text-orientation: mixed;
+    font-size: clamp(30px, 5.2vw, 52px);
+    letter-spacing: .18em; line-height: 1.66;
+    margin: 0; color: var(--ink);
+  }
+  .hero-title .a { color: var(--ai); }
+  .hero-side { display: flex; flex-direction: column; gap: 14px; }
+  .hero-eyebrow { font-size: 10px; letter-spacing: .4em; color: var(--ai-2); text-transform: uppercase; }
+  .hero-sub { font-size: 13.5px; letter-spacing: .08em; color: var(--ink-soft); max-width: 22em; line-height: 2.1; }
+  .hero-co { font-size: 10px; letter-spacing: .3em; color: var(--ink-faint); border-top: 1px solid var(--hairline); padding-top: 12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-rise { opacity: 0; transform: translateY(20px); animation: hrise 1.1s cubic-bezier(.2,.6,.2,1) forwards; }
+    .hero-rise.h2 { animation-delay: 2.45s; } .hero-rise.h3 { animation-delay: 2.65s; }
+    @keyframes hrise { to { opacity: 1; transform: none; } }
+    .man3d { opacity: 0; animation: manin 1.6s ease 1.9s forwards; }
+    @keyframes manin { to { opacity: 1; } }
+    .hero-title .ch {
+      display: inline-block; opacity: 0; transform: translateY(-.32em); filter: blur(5px);
+      animation: chin .75s cubic-bezier(.2,.6,.2,1) forwards;
+    }
+    @keyframes chin { to { opacity: 1; transform: none; filter: blur(0); } }
+  }
+  .cue {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: .46em; color: var(--ink-faint);
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+  }
+  .cue::after { content: ""; width: 1px; height: 32px; background: linear-gradient(var(--ai), transparent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cue::after { animation: drip 2.2s ease-in-out infinite; }
+    @keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+  }
+
+  /* ═══ セクション ═══ */
+  .sec { position: relative; padding: 90px 24px; }
+  .sec-inner { max-width: 760px; margin: 0 auto; }
+
+  .panel {
+    position: relative;
+    background: #FFFFFF;
+    border: 1px solid var(--panel-edge);
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+    box-shadow: 0 24px 60px rgba(26,35,56,.07);
+    padding: clamp(34px, 5vw, 58px) clamp(28px, 5.5vw, 62px);
+  }
+  .panel::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+    background: linear-gradient(90deg, var(--ai), var(--ai-2) 60%, transparent 96%);
+  }
+  .panel:hover { box-shadow: 0 30px 70px rgba(26,35,56,.11); }
+  .p-id { position: absolute; top: 16px; right: 34px; font-size: 9px; letter-spacing: .3em; color: var(--ink-faint); }
+  .eyebrow { display: flex; align-items: baseline; gap: 14px; font-size: 10px; letter-spacing: .38em; color: var(--ai-2); margin: 0 0 20px; text-transform: uppercase; }
+  .eyebrow .no { color: var(--amber); letter-spacing: .2em; }
+  .eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--hairline); align-self: center; }
+  .panel h2 { font-size: clamp(23px, 4vw, 31px); letter-spacing: .12em; margin: 0 0 18px; color: var(--ink); text-wrap: balance; }
+  .panel h3 { font-size: clamp(21px, 3.6vw, 27px); margin: 0 0 4px; letter-spacing: .1em; color: var(--ink); }
+  .panel p { margin: 0 0 1.3em; color: var(--ink-soft); font-size: 15px; }
+  .panel p:last-child { margin-bottom: 0; }
+  .panel + .panel { margin-top: 34px; }
+
+  .svc-card .sub { display: block; font-size: 10px; letter-spacing: .3em; color: var(--ai-2); margin-bottom: 18px; }
+  .svc-idx {
+    position: absolute; top: 26px; right: 30px;
+    font-size: 40px; line-height: 1;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    color: #EAEEF5;
+    -webkit-text-stroke: 1px rgba(36,65,142,.3);
+  }
+
+  /* ═══ 制作事例 ═══ */
+  .works-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 38px; }
+  @media (max-width: 640px) { .works-grid { grid-template-columns: 1fr; } }
+  .work-item { padding: 20px 0 24px; border-bottom: 1px solid var(--hairline); }
+  .work-no { font-size: 10px; letter-spacing: .3em; color: var(--amber); }
+  .work-item h3 { font-size: 17px !important; letter-spacing: .08em; margin: 6px 0 8px !important; color: var(--ink); }
+  .work-tag { display: inline-block; font-size: 10px; letter-spacing: .2em; color: var(--ai-2); border: 1px solid var(--panel-edge); padding: 2px 12px; margin-bottom: 10px; }
+  .work-item p { margin: 0 !important; font-size: 13.5px !important; color: var(--ink-soft); line-height: 1.9; }
+
+  /* ═══ 社内News ═══ */
+  .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+  .news-card {
+    background: #fff; border: 1px solid var(--panel-edge);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    box-shadow: 0 16px 40px rgba(26,35,56,.06);
+    padding-bottom: 22px;
+  }
+  .news-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid var(--hairline); }
+  .news-body { padding: 18px 22px 0; }
+  .news-date { font-size: 10px; letter-spacing: .24em; color: var(--amber); }
+  .news-card h3 { font-size: 15.5px !important; margin: 6px 0 8px !important; letter-spacing: .06em; color: var(--ink); }
+  .news-card p { margin: 0 !important; font-size: 13px !important; color: var(--ink-soft); line-height: 1.9; }
+
+  .spec-dl { margin: 22px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 9px 20px; font-size: 13px; border-top: 1px solid var(--hairline); padding-top: 18px; }
+  .spec-dl dt { color: var(--ink-faint); letter-spacing: .08em; }
+  .spec-dl dd { margin: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .pulse { display: inline-block; width: 7px; height: 7px; background: var(--amber); margin-right: 10px; vertical-align: 1px; transform: rotate(45deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .pulse { animation: pl 2.6s ease-in-out infinite; }
+    @keyframes pl { 0%,100% { box-shadow: 0 0 0 0 rgba(200,134,46,.4); } 55% { box-shadow: 0 0 0 8px transparent; } }
+  }
+
+  /* ═══ 宣言（藍の帯）═══ */
+  .statement {
+    position: relative; z-index: 1; padding: 130px 24px; text-align: center;
+    background: linear-gradient(160deg, var(--ai-deep), #1D3468);
+    color: #EAF0FA;
+    clip-path: polygon(0 34px, 100% 0, 100% calc(100% - 34px), 0 100%);
+    margin: 40px 0;
+  }
+  .statement .st-line { width: 1px; height: 50px; margin: 0 auto 32px; background: linear-gradient(transparent, #7FA6E8); }
+  .statement h2 {
+    font-size: clamp(26px, 5vw, 44px); letter-spacing: .22em; margin: 0 0 22px;
+    color: #EAF0FA; text-wrap: balance;
+  }
+  .statement p { font-size: 12px; letter-spacing: .3em; color: #93A9CE; margin: 0; }
+
+  /* ═══ 会社概要・お問い合わせ ═══ */
+  .co-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .co-table th, .co-table td { text-align: left; padding: 16px 8px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  .co-table th { width: 8.5em; font-weight: 500; color: var(--ink-faint); letter-spacing: .12em; }
+  .placeholder { color: var(--ink-faint); }
+  .cta-btn {
+    display: inline-block; margin-top: 20px; position: relative;
+    padding: 17px 54px; color: #FFFFFF; background: var(--ai);
+    letter-spacing: .26em; font-size: 13px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    transition: background .4s, box-shadow .4s;
+  }
+  .cta-btn:hover { background: var(--ai-deep); box-shadow: 0 14px 34px rgba(36,65,142,.3); }
+
+  /* ═══ SNSアイコン ═══ */
+  .sns-row { display: flex; gap: 12px; align-items: center; }
+  #contact .sns-row { margin-top: 26px; }
+  .sns-ic {
+    display: grid; place-items: center;
+    width: 40px; height: 40px;
+    border: 1px solid var(--panel-edge); color: var(--ink-soft); background: #fff;
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+    transition: color .3s, border-color .3s, background .3s;
+  }
+  .sns-ic:hover { color: #fff; background: var(--ai); border-color: var(--ai); }
+  .sns-ic svg { width: 18px; height: 18px; display: block; }
+  .sns-label { font-size: 10px; letter-spacing: .26em; color: var(--ink-faint); margin-right: 4px; }
+
+  /* スクロール出現 */
+  .rv { opacity: 0; transform: translateY(34px); transition: opacity 1s cubic-bezier(.2,.6,.2,1), transform 1s cubic-bezier(.2,.6,.2,1), box-shadow .6s ease; }
+  .rv.on { opacity: 1; transform: none; }
+  .panel.rv :where(.eyebrow, h2, h3, .sub, p, dl, table, .cta-btn) {
+    opacity: 0; transform: translateY(12px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .panel.rv.on :where(.eyebrow, h2, h3, .sub, p, dl, table, .cta-btn) { opacity: 1; transform: none; }
+  .panel.rv.on .eyebrow { transition-delay: .12s; }
+  .panel.rv.on h2, .panel.rv.on h3 { transition-delay: .2s; }
+  .panel.rv.on .sub { transition-delay: .26s; }
+  .panel.rv.on p { transition-delay: .34s; }
+  .panel.rv.on dl, .panel.rv.on table { transition-delay: .44s; }
+  .panel.rv.on .cta-btn { transition-delay: .5s; }
+  html.rm .rv, html.rm .rv * { opacity: 1 !important; transform: none !important; }
+  html.rm .cue { display: none; }
+
+  footer { position: relative; z-index: 1; padding: 44px 24px 54px; font-size: 12px; color: var(--ink-faint); }
+  .foot-inner { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; border-top: 1px solid var(--hairline); padding-top: 34px; }
+  .foot-top { display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; }
+  .foot-nav { display: flex; gap: 20px; flex-wrap: wrap; font-size: 11px; letter-spacing: .12em; }
+  .foot-nav a { color: var(--ink-faint); }
+  .foot-nav a:hover { color: var(--ai); }
+  .dye-ladder { display: flex; height: 3px; width: 130px; }
+  .dye-ladder span { flex: 1; }
+</style>
+
+<div id="intro" aria-hidden="true">
+  <div class="intro-box" style="text-align:center;">
+    <div class="intro-mark latin">YOROZU<b>OS</b></div>
+    <div class="intro-line"></div>
+    <div class="intro-sub latin">YOROZU OPERATING SYSTEM</div>
+  </div>
+</div>
+
+<canvas id="world" aria-hidden="true"></canvas>
+
+<div id="gauge" aria-hidden="true"><i id="gaugeFill"></i></div>
+
+<header>
+  <span class="wordmark latin">yorozu<b>OS</b></span>
+  <nav class="hd-nav">
+    <a href="#concept">理念</a>
+    <a href="#services">事業内容</a>
+    <a href="#works">制作事例</a>
+    <a href="#strength">技術基盤</a>
+    <a href="#news">News</a>
+    <a href="#company">会社概要</a>
+    <a href="#contact">お問い合わせ</a>
+  </nav>
+  <span id="gaugeNum" class="latin" aria-hidden="true">000%</span>
+</header>
+
+<main>
+  <!-- hero -->
+  <section class="hero">
+    <span class="man3d" aria-hidden="true">万</span>
+    <div class="hero-block">
+      <h1 class="hero-title" id="heroTitle">万の仕事に、<br><span class="a">藍</span>の知能を。</h1>
+      <div class="hero-side">
+        <span class="hero-eyebrow latin hero-rise h2" data-bind="hero.eyebrow">Yorozu Operating System</span>
+        <p class="hero-sub hero-rise h2" data-bind="hero.sub" data-multiline>AIをあらゆる仕事の基盤（OS）として実装する。<br>株式会社yorozuOSは、確かな技術で企業の知能化を支える、AI時代の総合技術会社です。</p>
+        <span class="hero-co latin hero-rise h3" data-bind="hero.corp">YOROZU OS INC. — EST. 2026</span>
+      </div>
+    </div>
+    <span class="cue latin">SCROLL</span>
+  </section>
+
+  <!-- 理念 -->
+  <section class="sec" id="concept">
+    <div class="sec-inner">
+      <div class="panel rv">
+        <span class="p-id latin">SEC.01 / PHILOSOPHY</span>
+        <p class="eyebrow latin"><span class="no">01</span>Philosophy — 理念</p>
+        <h2 data-bind="concept.title">AIの時代の、よろず屋になる。</h2>
+        <p data-bind="concept.p1">「よろず（万）」は、数えきれないほど多くのもの、あらゆること。かつて日本の町には、暮らしの困りごとを何でも引き受ける「よろず屋」がありました。</p>
+        <p data-bind="concept.p2">私たちは、大きな会社のためだけの技術ではなく、身近な仕事の一つひとつに知能を宿し、誰もが自分の道具としてAIを使いこなせる社会をつくります。</p>
+        <p style="font-size:12.5px; color:var(--ink-faint);" data-bind="concept.note">コーポレートカラーは藍色 —「藍（あい）」の音に、AIを重ねて。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 事業内容 -->
+  <section class="sec" id="services" style="padding-top:20px;">
+    <div class="sec-inner">
+      <div class="panel svc-card rv">
+        <span class="p-id latin">SEC.02 / SERVICE-1</span>
+        <span class="svc-idx" aria-hidden="true" data-bind="services.0.kanji">壱</span>
+        <p class="eyebrow latin"><span class="no">02</span>Services — 事業内容</p>
+        <h3 data-bind="services.0.title">ローカルAI導入支援</h3>
+        <span class="sub latin" data-bind="services.0.sub">LOCAL AI INTEGRATION</span>
+        <p data-bind="services.0.desc">データを社外に出さず、お客様の建物の中でAIを稼働させる。機密情報や個人情報を扱う現場でも安心して活用できる「手元のAI」を、設計から構築・運用まで一貫してご支援します。</p>
+      </div>
+      <div class="panel svc-card rv">
+        <span class="p-id latin">SEC.02 / SERVICE-2</span>
+        <span class="svc-idx" aria-hidden="true" data-bind="services.1.kanji">弐</span>
+        <h3 data-bind="services.1.title">AI活用システム開発</h3>
+        <span class="sub latin" data-bind="services.1.sub">AI-POWERED DEVELOPMENT</span>
+        <p data-bind="services.1.desc">業務の流れに合わせたAIシステムの受託開発。文書の読み取り・要約・検索から、問い合わせ対応、社内ナレッジの活用まで、現場に馴染む形で構築します。</p>
+      </div>
+      <div class="panel svc-card rv">
+        <span class="p-id latin">SEC.02 / SERVICE-3</span>
+        <span class="svc-idx" aria-hidden="true" data-bind="services.2.kanji">参</span>
+        <h3 data-bind="services.2.title">業務自動化・よろず相談</h3>
+        <span class="sub latin" data-bind="services.2.sub">AUTOMATION &amp; CONSULTING</span>
+        <p data-bind="services.2.desc">「これ、AIでどうにかならないか」——その一言から始まる相談窓口。日々の繰り返し作業の自動化、ツールの選定、小さな困りごとまで、よろず承ります。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 制作事例 -->
+  <section class="sec" id="works" style="padding-top:20px;">
+    <div class="sec-inner">
+      <div class="panel rv">
+        <span class="p-id latin">SEC.03 / WORKS</span>
+        <p class="eyebrow latin"><span class="no">03</span>Works — 制作事例</p>
+        <h2 data-bind="works.title">よろず、かたちにしてきました。</h2>
+        <p data-bind="works.lead" style="margin-bottom:10px;">これまでに手がけた開発・導入の一例です。</p>
+        <div class="works-grid" id="worksGrid">
+          <div class="work-item"><span class="work-no latin">CASE 01</span><h3>AI自動応答Botの作成</h3><span class="work-tag">AIチャットボット</span><p>お客様からの質問に24時間自動で応答するチャットボットを構築。よくある質問の一次対応を自動化し、担当者の負担を大幅に削減しました。</p></div>
+          <div class="work-item"><span class="work-no latin">CASE 02</span><h3>CS業務の全自動化ツールの作成</h3><span class="work-tag">業務自動化</span><p>問い合わせの分類・回答案の作成・履歴管理までを一気通貫で自動化するツールを開発。対応時間の短縮と品質の均一化を実現しました。</p></div>
+          <div class="work-item"><span class="work-no latin">CASE 03</span><h3>AI面接の導入</h3><span class="work-tag">採用DX</span><p>応募者との一次面接をAIが実施する仕組みを導入。日程調整の手間をなくし、評価基準の統一にも貢献しました。</p></div>
+          <div class="work-item"><span class="work-no latin">CASE 04</span><h3>社内ポータルの作成</h3><span class="work-tag">社内システム</span><p>社内の情報・申請・ナレッジを一つに集約したポータルサイトを構築。AI検索により、必要な情報にすぐたどり着けます。</p></div>
+          <div class="work-item"><span class="work-no latin">CASE 05</span><h3>オンライン面談対応AIの作成</h3><span class="work-tag">AI面談</span><p>オンライン面談の受付・案内・議事メモ作成までを支援するAIを開発。面談後のフォローアップも自動化しました。</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 技術基盤 -->
+  <section class="sec" id="strength" style="padding-top:20px;">
+    <div class="sec-inner">
+      <div class="panel rv">
+        <span class="p-id latin">SEC.04 / INFRASTRUCTURE</span>
+        <p class="eyebrow latin"><span class="no">04</span><span class="pulse" aria-hidden="true"></span>Infrastructure — 技術基盤</p>
+        <h2 data-bind="strength.title" data-multiline>自社保有のAI基盤が、<br>提案の裏付けです。</h2>
+        <p data-bind="strength.desc">yorozuOSは、自社設備としてローカルAI基盤を保有・常時運用しています。自らが毎日使い込んでいるからこそ、導入の勘所も、つまずきやすい場所も、実感として知っています。クラウドとローカルのどちらが適するか——机上の比較ではなく、実機での検証結果をもってお答えします。</p>
+        <dl class="spec-dl" id="specDl">
+          <dt>推論基盤</dt><dd>自社ローカルAIサーバー（常時稼働）</dd>
+          <dt>言語モデル</dt><dd>36Bクラスの大規模言語モデルほか</dd>
+          <dt>対応領域</dt><dd>文章生成・画像認識・検索（埋め込み）</dd>
+          <dt>接続</dt><dd>閉域網（VPN）経由のセキュアな運用</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 社内News -->
+  <section class="sec" id="news" style="padding-top:40px;">
+    <div class="sec-inner">
+      <div class="panel rv">
+        <span class="p-id latin">SEC.05 / NEWS</span>
+        <p class="eyebrow latin"><span class="no">05</span>News — 社内ニュース</p>
+        <h2 data-bind="news.title">お知らせ</h2>
+        <div class="news-grid" id="newsList">
+          <article class="news-card"><div class="news-body"><span class="news-date latin">2026.07.20</span><h3>コーポレートサイトを公開しました</h3><p>株式会社yorozuOSの公式サイトを公開しました。今後の活動やお知らせはこちらに掲載していきます。</p></div></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 宣言 -->
+  <section class="statement">
+    <div class="st-line rv" aria-hidden="true"></div>
+    <h2 class="rv" data-bind="statement.title" data-multiline>静かな技術で、<br>確かな成果を。</h2>
+    <p class="rv latin" data-bind="statement.en">QUIET TECHNOLOGY, CERTAIN RESULTS.</p>
+  </section>
+
+  <!-- 会社概要 -->
+  <section class="sec" id="company" style="padding-top:20px;">
+    <div class="sec-inner">
+      <div class="panel rv">
+        <span class="p-id latin">SEC.06 / COMPANY</span>
+        <p class="eyebrow latin"><span class="no">06</span>Company — 会社概要</p>
+        <table class="co-table">
+          <tr><th>社名</th><td data-bind="company.name">株式会社yorozuOS（yorozuOS Inc.）</td></tr>
+          <tr><th>設立</th><td data-bind="company.established">2026年（設立日を記入）</td></tr>
+          <tr><th>代表者</th><td data-bind="company.ceo">（代表者名を記入）</td></tr>
+          <tr><th>所在地</th><td data-bind="company.address">（所在地を記入）</td></tr>
+          <tr><th>事業内容</th><td data-bind="company.business">ローカルAI導入支援／AI活用システム開発／業務自動化・DX支援</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- お問い合わせ -->
+  <section class="sec" id="contact" style="padding-top:20px;">
+    <div class="sec-inner">
+      <div class="panel rv">
+        <span class="p-id latin">SEC.07 / CONTACT</span>
+        <p class="eyebrow latin"><span class="no">07</span>Contact — お問い合わせ</p>
+        <p style="color:var(--ink-soft); max-width:36em; margin-top:0;" data-bind="contact.desc" data-multiline>AI導入のご相談から小さな困りごとまで、よろず承ります。<br>まずはお気軽にご連絡ください。</p>
+        <a class="cta-btn latin" id="ctaBtn" href="contact.html">CONTACT US</a>
+        <div class="sns-row">
+          <span class="sns-label latin">FOLLOW US</span>
+          <a class="sns-ic" data-sns="instagram" href="#" aria-label="Instagram" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" stroke="none"/></svg>
+          </a>
+          <a class="sns-ic" data-sns="x" href="#" aria-label="X（旧Twitter）" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.2 22h-6.9l-5.4-7.1L4.7 22H1.5l8.2-9.4L.8 2h7.1l4.9 6.5L18.9 2zm-1.2 18h1.9L6.9 3.9H4.8L17.7 20z"/></svg>
+          </a>
+          <a class="sns-ic" data-sns="note" href="#" aria-label="note" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M8.5 12h7M8.5 16h7" stroke-linecap="round"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-inner">
+      <div class="foot-top">
+        <span class="wordmark latin" style="font-size:14px;">yorozu<b>OS</b></span>
+        <span class="dye-ladder" aria-hidden="true">
+          <span style="background:#C9DCE6"></span>
+          <span style="background:#3A7CA8"></span>
+          <span style="background:#24418E"></span>
+          <span style="background:#14264F"></span>
+        </span>
+        <span data-bind="footer.tagline">万の仕事に、藍の知能を。</span>
+      </div>
+      <nav class="foot-nav">
+        <a href="#concept">理念</a>
+        <a href="#services">事業内容</a>
+        <a href="#works">制作事例</a>
+        <a href="#strength">技術基盤</a>
+        <a href="#news">News</a>
+        <a href="#company">会社概要</a>
+        <a href="#contact">お問い合わせ</a>
+      </nav>
+      <div class="sns-row">
+        <a class="sns-ic" data-sns="instagram" href="#" aria-label="Instagram" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.2" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a class="sns-ic" data-sns="x" href="#" aria-label="X（旧Twitter）" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.2 22h-6.9l-5.4-7.1L4.7 22H1.5l8.2-9.4L.8 2h7.1l4.9 6.5L18.9 2zm-1.2 18h1.9L6.9 3.9H4.8L17.7 20z"/></svg>
+        </a>
+        <a class="sns-ic" data-sns="note" href="#" aria-label="note" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M8.5 12h7M8.5 16h7" stroke-linecap="round"/></svg>
+        </a>
+      </div>
+      <span class="latin" data-bind="footer.copyright">© 2026 yorozuOS Inc. All rights reserved.</span>
+    </div>
+  </footer>
+</main>
+
+<script id="site-content" type="application/json">
+{
+  "hero": {
+    "title_line1": "万の仕事に、",
+    "title_accent": "藍",
+    "title_line2": "の知能を。",
+    "eyebrow": "Yorozu Operating System",
+    "sub": "AIをあらゆる仕事の基盤（OS）として実装する。\n株式会社yorozuOSは、確かな技術で企業の知能化を支える、AI時代の総合技術会社です。",
+    "corp": "YOROZU OS INC. — EST. 2026"
+  },
+  "concept": {
+    "title": "AIの時代の、よろず屋になる。",
+    "p1": "「よろず（万）」は、数えきれないほど多くのもの、あらゆること。かつて日本の町には、暮らしの困りごとを何でも引き受ける「よろず屋」がありました。",
+    "p2": "私たちは、大きな会社のためだけの技術ではなく、身近な仕事の一つひとつに知能を宿し、誰もが自分の道具としてAIを使いこなせる社会をつくります。",
+    "note": "コーポレートカラーは藍色 —「藍（あい）」の音に、AIを重ねて。"
+  },
+  "services": [
+    {
+      "kanji": "壱",
+      "title": "ローカルAI導入支援",
+      "sub": "LOCAL AI INTEGRATION",
+      "desc": "データを社外に出さず、お客様の建物の中でAIを稼働させる。機密情報や個人情報を扱う現場でも安心して活用できる「手元のAI」を、設計から構築・運用まで一貫してご支援します。"
+    },
+    {
+      "kanji": "弐",
+      "title": "AI活用システム開発",
+      "sub": "AI-POWERED DEVELOPMENT",
+      "desc": "業務の流れに合わせたAIシステムの受託開発。文書の読み取り・要約・検索から、問い合わせ対応、社内ナレッジの活用まで、現場に馴染む形で構築します。"
+    },
+    {
+      "kanji": "参",
+      "title": "業務自動化・よろず相談",
+      "sub": "AUTOMATION & CONSULTING",
+      "desc": "「これ、AIでどうにかならないか」——その一言から始まる相談窓口。日々の繰り返し作業の自動化、ツールの選定、小さな困りごとまで、よろず承ります。"
+    }
+  ],
+  "works": {
+    "title": "よろず、かたちにしてきました。",
+    "lead": "これまでに手がけた開発・導入の一例です。",
+    "items": [
+      { "title": "AI自動応答Botの作成", "tag": "AIチャットボット", "desc": "お客様からの質問に24時間自動で応答するチャットボットを構築。よくある質問の一次対応を自動化し、担当者の負担を大幅に削減しました。" },
+      { "title": "CS業務の全自動化ツールの作成", "tag": "業務自動化", "desc": "問い合わせの分類・回答案の作成・履歴管理までを一気通貫で自動化するツールを開発。対応時間の短縮と品質の均一化を実現しました。" },
+      { "title": "AI面接の導入", "tag": "採用DX", "desc": "応募者との一次面接をAIが実施する仕組みを導入。日程調整の手間をなくし、評価基準の統一にも貢献しました。" },
+      { "title": "社内ポータルの作成", "tag": "社内システム", "desc": "社内の情報・申請・ナレッジを一つに集約したポータルサイトを構築。AI検索により、必要な情報にすぐたどり着けます。" },
+      { "title": "オンライン面談対応AIの作成", "tag": "AI面談", "desc": "オンライン面談の受付・案内・議事メモ作成までを支援するAIを開発。面談後のフォローアップも自動化しました。" }
+    ]
+  },
+  "news": {
+    "title": "お知らせ",
+    "items": [
+      { "date": "2026.07.20", "title": "コーポレートサイトを公開しました", "body": "株式会社yorozuOSの公式サイトを公開しました。今後の活動やお知らせはこちらに掲載していきます。", "image": "" }
+    ]
+  },
+  "strength": {
+    "title": "自社保有のAI基盤が、\n提案の裏付けです。",
+    "desc": "yorozuOSは、自社設備としてローカルAI基盤を保有・常時運用しています。自らが毎日使い込んでいるからこそ、導入の勘所も、つまずきやすい場所も、実感として知っています。クラウドとローカルのどちらが適するか——机上の比較ではなく、実機での検証結果をもってお答えします。",
+    "specs": [
+      { "k": "推論基盤", "v": "自社ローカルAIサーバー（常時稼働）" },
+      { "k": "言語モデル", "v": "36Bクラスの大規模言語モデルほか" },
+      { "k": "対応領域", "v": "文章生成・画像認識・検索（埋め込み）" },
+      { "k": "接続", "v": "閉域網（VPN）経由のセキュアな運用" }
+    ]
+  },
+  "statement": {
+    "title": "静かな技術で、\n確かな成果を。",
+    "en": "QUIET TECHNOLOGY, CERTAIN RESULTS."
+  },
+  "company": {
+    "name": "株式会社yorozuOS（yorozuOS Inc.）",
+    "established": "2026年（設立日を記入）",
+    "ceo": "（代表者名を記入）",
+    "address": "（所在地を記入）",
+    "business": "ローカルAI導入支援／AI活用システム開発／業務自動化・DX支援"
+  },
+  "contact": {
+    "desc": "AI導入のご相談から小さな困りごとまで、よろず承ります。\nまずはお気軽にご連絡ください。",
+    "button_label": "CONTACT US",
+    "button_link": "contact.html",
+    "email": "ik.koutarou04212003@gmail.com"
+  },
+  "sns": {
+    "instagram": "#",
+    "x": "#",
+    "note": "#"
+  },
+  "footer": {
+    "tagline": "万の仕事に、藍の知能を。",
+    "copyright": "© 2026 yorozuOS Inc. All rights reserved."
+  }
+}
+</script>
+
+<script>
+(function () {
+  var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) document.documentElement.classList.add("rm");
+
+  var intro = document.getElementById("intro");
+  if (!reduced) setTimeout(function () { intro.classList.add("done"); }, 2100);
+  else intro.classList.add("done");
+
+  /* ═══ コンテンツ適用（content.json / 設定画面と連携）═══ */
+  var CONTENT = {};
+  try { CONTENT = JSON.parse(document.getElementById("site-content").textContent); } catch (e) {}
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function get(obj, path) { return path.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, obj); }
+  function merge(a, b) {
+    if (!b) return a;
+    Object.keys(b).forEach(function (k) {
+      if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") merge(a[k], b[k]);
+      else a[k] = b[k];
+    });
+    return a;
+  }
+  function safeLink(url) {
+    return /^(mailto:|tel:|https?:\/\/|#|\/|[\w-]+\.html)/.test(String(url)) ? url : "#";
+  }
+  function applyContent(c) {
+    document.querySelectorAll("[data-bind]").forEach(function (el) {
+      var v = get(c, el.getAttribute("data-bind"));
+      if (v == null) return;
+      if (el.hasAttribute("data-multiline")) el.innerHTML = esc(v).replace(/\n/g, "<br>");
+      else el.textContent = v;
+    });
+    var ht = document.getElementById("heroTitle"), h = c.hero || {};
+    if (ht) ht.innerHTML = esc(h.title_line1 || "") + "<br><span class=\"a\">" + esc(h.title_accent || "") + "</span>" + esc(h.title_line2 || "");
+    var dl = document.getElementById("specDl");
+    if (dl && c.strength && c.strength.specs) {
+      dl.innerHTML = c.strength.specs.map(function (s) { return "<dt>" + esc(s.k) + "</dt><dd>" + esc(s.v) + "</dd>"; }).join("");
+    }
+    var cta = document.getElementById("ctaBtn");
+    if (cta && c.contact) {
+      cta.textContent = c.contact.button_label || "CONTACT US";
+      cta.href = safeLink(c.contact.button_link || "#");
+    }
+    /* SNSアイコン：URL未設定（空）のものは非表示 */
+    document.querySelectorAll("[data-sns]").forEach(function (el) {
+      var url = c.sns ? c.sns[el.getAttribute("data-sns")] : "";
+      if (!url) { el.style.display = "none"; }
+      else { el.style.display = ""; el.href = safeLink(url); }
+    });
+    /* 制作事例（タイトルが空の項目は非表示） */
+    var wg = document.getElementById("worksGrid");
+    if (wg && c.works && c.works.items) {
+      wg.innerHTML = c.works.items.filter(function (w) { return w && w.title; }).map(function (w, i) {
+        return '<div class="work-item"><span class="work-no latin">CASE ' + String(i + 1).padStart(2, "0") + '</span>' +
+          '<h3>' + esc(w.title) + '</h3>' +
+          (w.tag ? '<span class="work-tag">' + esc(w.tag) + '</span>' : '') +
+          '<p>' + esc(w.desc || "") + '</p></div>';
+      }).join("");
+    }
+    /* 社内News（画像つき） */
+    var nl = document.getElementById("newsList");
+    if (nl && c.news && c.news.items) {
+      nl.innerHTML = c.news.items.filter(function (n) { return n && n.title; }).map(function (n) {
+        var img = "";
+        if (n.image && /^(data:image\/|https?:\/\/|\/)/.test(n.image)) {
+          img = '<img class="news-img" src="' + esc(n.image) + '" alt="' + esc(n.title) + '">';
+        }
+        return '<article class="news-card">' + img + '<div class="news-body">' +
+          '<span class="news-date latin">' + esc(n.date || "") + '</span>' +
+          '<h3>' + esc(n.title) + '</h3>' +
+          '<p>' + esc(n.body || "").replace(/\n/g, "<br>") + '</p></div></article>';
+      }).join("");
+    }
+  }
+  function splitTitle() {
+    var heroTitle = document.getElementById("heroTitle");
+    if (!heroTitle || reduced) return;
+    var walker = document.createTreeWalker(heroTitle, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    var ci = 0;
+    nodes.forEach(function (node) {
+      var frag = document.createDocumentFragment();
+      node.textContent.split("").forEach(function (ch) {
+        var s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = ch;
+        s.style.animationDelay = (2.15 + ci * 0.07) + "s";
+        ci++;
+        frag.appendChild(s);
+      });
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+  if (/[?&]preview=1/.test(location.search)) {
+    try { merge(CONTENT, JSON.parse(localStorage.getItem("yorozu_preview") || "{}")); } catch (e) {}
+    applyContent(CONTENT); splitTitle();
+  } else {
+    fetch("content.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { applyContent(merge(CONTENT, j)); splitTitle(); })
+      .catch(function () { applyContent(CONTENT); splitTitle(); });
+  }
+
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+  /* ═══ 細線の機構（白の余白に藍の線）═══ */
+  var cv = document.getElementById("world"), ctx = cv.getContext("2d");
+  var W, H, dpr = Math.min(devicePixelRatio || 1, 2);
+  function sizeCanvas() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas(); addEventListener("resize", sizeCanvas);
+
+  var targetY = scrollY, smoothY = scrollY;
+  addEventListener("scroll", function () { targetY = scrollY; }, { passive: true });
+  var px = 0, py = 0, tpx = 0, tpy = 0;
+  if (matchMedia("(pointer: fine)").matches) {
+    addEventListener("pointermove", function (e) {
+      tpx = (e.clientX / innerWidth - 0.5) * 2;
+      tpy = (e.clientY / innerHeight - 0.5) * 2;
+    }, { passive: true });
+  }
+
+  /* 細線リング：円・目盛・分割リング・部分弧 */
+  function lineRing(cx, cy, R, rot, alpha) {
+    var C = "36,65,142";
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    ctx.strokeStyle = "rgba(" + C + "," + alpha + ")";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.stroke();
+
+    ctx.save(); ctx.rotate(rot);
+    ctx.strokeStyle = "rgba(" + C + "," + alpha * 0.8 + ")";
+    ctx.lineWidth = 7;
+    ctx.setLineDash([R * 0.5, R * 0.22]);
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.94, 0, 6.283); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(" + C + "," + alpha * 0.9 + ")";
+    ctx.lineWidth = 1;
+    for (var j = 0; j < 60; j++) {
+      var a2 = (j / 60) * 6.283;
+      var len = (j % 5 === 0) ? R * 0.04 : R * 0.016;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a2) * (R * 0.86), Math.sin(a2) * (R * 0.86));
+      ctx.lineTo(Math.cos(a2) * (R * 0.86 - len), Math.sin(a2) * (R * 0.86 - len));
+      ctx.stroke();
+    }
+
+    ctx.save(); ctx.rotate(-rot * 1.4);
+    ctx.strokeStyle = "rgba(" + C + "," + alpha * 1.2 + ")";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.72, 0, 2.0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.72, 3.1, 4.4); ctx.stroke();
+    ctx.fillStyle = "rgba(200,134,46," + Math.min(1, alpha * 4) + ")";
+    var nx = Math.cos(2.0) * R * 0.72, ny = Math.sin(2.0) * R * 0.72;
+    ctx.fillRect(nx - 2, ny - 2, 4, 4);
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(" + C + "," + alpha + ")";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.10, 0, 6.283); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawWorld(now) {
+    ctx.clearRect(0, 0, W, H);
+    var t = now * 0.001;
+    var boost = 2.2 * Math.exp(-t / 1.6);
+    var rot = smoothY * 0.0014 + boost;
+    var vm = Math.min(W, H);
+
+    lineRing(W * 0.86 + px * -14, H * 0.16 + py * -8, vm * 0.72, t * 0.05 + rot, 0.11);
+    var ga = t * 0.35;
+    ctx.fillStyle = "rgba(36,65,142,.55)";
+    ctx.beginPath();
+    ctx.arc(W * 0.86 + px * -14 + Math.cos(ga) * vm * 0.72, H * 0.16 + py * -8 + Math.sin(ga) * vm * 0.72, 3, 0, 6.283);
+    ctx.fill();
+
+    lineRing(W * 0.06 + px * -8, H * 0.94 + py * -5, vm * 0.5, -t * 0.04 - rot * 0.7, 0.07);
+  }
+
+  /* 進捗ゲージ */
+  var gaugeFill = document.getElementById("gaugeFill"),
+      gaugeNum  = document.getElementById("gaugeNum");
+  var docH = 0;
+  function measure() { docH = document.documentElement.scrollHeight - innerHeight; }
+  measure(); addEventListener("resize", measure); setTimeout(measure, 600);
+
+  function frame(now) {
+    smoothY += (targetY - smoothY) * 0.075;
+    px += (tpx - px) * 0.04; py += (tpy - py) * 0.04;
+    drawWorld(now);
+
+    var P = docH > 0 ? clamp(smoothY / docH, 0, 1) : 0;
+    gaugeFill.style.width = (P * 100) + "%";
+    if (gaugeNum) gaugeNum.textContent = String(Math.round(P * 100)).padStart(3, "0") + "%";
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("on"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -60px 0px" });
+  document.querySelectorAll(".rv").forEach(function (el) { io.observe(el); });
+})();
+</script>
